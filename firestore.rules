@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVoiceSample(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.voiceId is string &&
+             data.voiceId.size() >= 1 &&
+             data.voiceId.size() <= 80 &&
+             data.voiceName is string &&
+             data.voiceName.size() >= 1 &&
+             data.voiceName.size() <= 120 &&
+             data.modelUsed is string &&
+             data.modelUsed.size() >= 1 &&
+             data.modelUsed.size() <= 80 &&
+             data.sampleText is string &&
+             data.sampleText.size() >= 1 &&
+             data.sampleText.size() <= 1000 &&
+             data.mimeType is string &&
+             data.mimeType in ['audio/wav', 'audio/mp4', 'audio/aac'] &&
+             data.audioBase64 is string &&
+             data.audioBase64.size() >= 16 &&
+             data.audioBase64.size() <= 900000 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             data.durationMs <= 120000 &&
+             data.locked is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSpeechHistory(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.voiceId is string &&
+             data.voiceId.size() >= 1 &&
+             data.voiceId.size() <= 80 &&
+             data.voiceName is string &&
+             data.voiceName.size() >= 1 &&
+             data.voiceName.size() <= 120 &&
+             data.languageLabel is string &&
+             data.languageLabel.size() >= 1 &&
+             data.languageLabel.size() <= 60 &&
+             data.styleLabel is string &&
+             data.styleLabel.size() <= 300 &&
+             data.scriptText is string &&
+             data.scriptText.size() >= 1 &&
+             data.scriptText.size() <= 6000 &&
+             data.dialogueMode is bool &&
+             (!('speakerTwoId' in data) || (data.speakerTwoId is string && data.speakerTwoId.size() <= 80)) &&
+             (!('speakerTwoName' in data) || (data.speakerTwoName is string && data.speakerTwoName.size() <= 120)) &&
+             data.modelUsed is string &&
+             data.modelUsed.size() >= 1 &&
+             data.modelUsed.size() <= 80 &&
+             (data.speed is float || data.speed is int) &&
+             data.speed >= 0.5 &&
+             data.speed <= 2.0 &&
+             data.masteringPreset is string &&
+             data.masteringPreset.size() >= 1 &&
+             data.masteringPreset.size() <= 40 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             data.durationMs <= 600000 &&
+             (!('mimeType' in data) || (data.mimeType is string && data.mimeType in ['audio/wav', 'audio/mp4', 'audio/aac'])) &&
+             (!('audioBase64' in data) || (data.audioBase64 is string && data.audioBase64.size() <= 900000)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidVoicePreferences(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.voiceId is string &&
+             data.voiceId.size() >= 1 &&
+             data.voiceId.size() <= 80 &&
+             data.voiceModel is string &&
+             data.voiceModel.size() >= 1 &&
+             data.voiceModel.size() <= 80 &&
+             (data.speakingSpeed is float || data.speakingSpeed is int) &&
+             data.speakingSpeed >= 0.5 &&
+             data.speakingSpeed <= 2.0 &&
+             data.masteringPreset is string &&
+             data.masteringPreset.size() >= 1 &&
+             data.masteringPreset.size() <= 40 &&
+             (data.bassGainDb is float || data.bassGainDb is int) &&
+             data.bassGainDb >= 0.0 &&
+             data.bassGainDb <= 12.0 &&
+             (data.clarityGainDb is float || data.clarityGainDb is int) &&
+             data.clarityGainDb >= 0.0 &&
+             data.clarityGainDb <= 12.0 &&
+             data.normalizeVolume is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/voiceSamples/{voiceId} {
+      allow get: if isOwner(userId) && isValidId(voiceId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(voiceId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'voiceId', 'voiceName', 'modelUsed', 'sampleText',
+                         'mimeType', 'audioBase64', 'durationMs', 'locked', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'voiceId', 'voiceName', 'modelUsed', 'sampleText',
+                         'mimeType', 'audioBase64', 'durationMs', 'locked', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidVoiceSample(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(voiceId);
+    }
+
+    match /users/{userId}/speechHistory/{historyId} {
+      allow get: if isOwner(userId) && isValidId(historyId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(historyId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'voiceId', 'voiceName', 'languageLabel', 'styleLabel',
+                         'scriptText', 'dialogueMode', 'modelUsed', 'speed',
+                         'masteringPreset', 'durationMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'voiceId', 'voiceName', 'languageLabel', 'styleLabel',
+                         'scriptText', 'dialogueMode', 'speakerTwoId', 'speakerTwoName',
+                         'modelUsed', 'speed', 'masteringPreset', 'durationMs',
+                         'mimeType', 'audioBase64', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSpeechHistory(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(historyId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSpeechHistory(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'voiceName', 'styleLabel', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(historyId);
+    }
+
+    match /users/{userId}/voicePreferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'voiceId', 'voiceModel', 'speakingSpeed',
+                         'masteringPreset', 'bassGainDb', 'clarityGainDb',
+                         'normalizeVolume', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'voiceId', 'voiceModel', 'speakingSpeed',
+                         'masteringPreset', 'bassGainDb', 'clarityGainDb',
+                         'normalizeVolume', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidVoicePreferences(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidVoicePreferences(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'voiceId', 'voiceModel', 'speakingSpeed', 'masteringPreset',
+                         'bassGainDb', 'clarityGainDb', 'normalizeVolume', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+  }
+}

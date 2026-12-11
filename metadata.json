@@ -1,0 +1,6 @@
+{
+  "name": "VoxStudio",
+  "description": "Minimalist mobile AI voice studio with 40+ voices, permanent sample caching, multi-speaker dialogue, studio mastering, and speech history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

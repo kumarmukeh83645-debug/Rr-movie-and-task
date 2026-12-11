@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "VoiceSample": {
+      "title": "VoiceSample",
+      "description": "Permanently locked one-time generated voice preview sample audio and metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "voiceId": { "type": "string", "description": "Unique voice preset identifier" },
+        "voiceName": { "type": "string", "description": "Display name of the voice" },
+        "modelUsed": { "type": "string", "description": "Gemini Flash TTS model ID used to record sample" },
+        "sampleText": { "type": "string", "description": "Fixed authentic sample phrase spoken" },
+        "mimeType": { "type": "string", "description": "Encoded audio MIME type" },
+        "audioBase64": { "type": "string", "description": "Base64 encoded audio payload" },
+        "durationMs": { "type": "integer", "description": "Audio duration in milliseconds" },
+        "locked": { "type": "boolean", "description": "True when permanently locked against re-generation" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "voiceId",
+        "voiceName",
+        "modelUsed",
+        "sampleText",
+        "mimeType",
+        "audioBase64",
+        "durationMs",
+        "locked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpeechHistory": {
+      "title": "SpeechHistory",
+      "description": "User generated speech or multi-speaker dialogue synthesis record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "voiceId": { "type": "string", "description": "Primary selected voice ID" },
+        "voiceName": { "type": "string", "description": "Primary selected voice display name" },
+        "languageLabel": { "type": "string", "description": "Voice language tag" },
+        "styleLabel": { "type": "string", "description": "Custom or preset style instruction" },
+        "scriptText": { "type": "string", "description": "Synthesized script or dialogue turns" },
+        "dialogueMode": { "type": "boolean", "description": "Whether two-speaker dialogue mode was used" },
+        "speakerTwoId": { "type": "string", "description": "Optional second speaker voice ID" },
+        "speakerTwoName": { "type": "string", "description": "Optional second speaker display name" },
+        "modelUsed": { "type": "string", "description": "Gemini Flash TTS model ID" },
+        "speed": { "type": "number", "description": "Playback speed multiplier" },
+        "masteringPreset": { "type": "string", "description": "Studio mastering DSP preset applied" },
+        "durationMs": { "type": "integer", "description": "Audio duration in milliseconds" },
+        "mimeType": { "type": "string", "description": "Optional audio MIME type when cloud cached" },
+        "audioBase64": { "type": "string", "description": "Optional base64 audio payload if under size cap" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "voiceId",
+        "voiceName",
+        "languageLabel",
+        "styleLabel",
+        "scriptText",
+        "dialogueMode",
+        "modelUsed",
+        "speed",
+        "masteringPreset",
+        "durationMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoicePreferences": {
+      "title": "VoicePreferences",
+      "description": "Saved default voice, Flash TTS model, speed, and mastering DSP settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "voiceId": { "type": "string", "description": "Selected default voice ID" },
+        "voiceModel": { "type": "string", "description": "Selected Gemini Flash TTS model ID" },
+        "speakingSpeed": { "type": "number", "description": "Speaking speed multiplier" },
+        "masteringPreset": { "type": "string", "description": "Studio mastering preset name" },
+        "bassGainDb": { "type": "number", "description": "Bass warmth gain in dB" },
+        "clarityGainDb": { "type": "number", "description": "Clarity shelf gain in dB" },
+        "normalizeVolume": { "type": "boolean", "description": "Whether studio RMS/peak normalization is enabled" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "voiceId",
+        "voiceModel",
+        "speakingSpeed",
+        "masteringPreset",
+        "bassGainDb",
+        "clarityGainDb",
+        "normalizeVolume",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/voiceSamples/{voiceId}": {
+      "schema": { "$ref": "#/entities/VoiceSample" },
+      "description": "Per-user permanently locked voice preview samples."
+    },
+    "/users/{userId}/speechHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/SpeechHistory" },
+      "description": "Per-user synthesized speech history records."
+    },
+    "/users/{userId}/voicePreferences/{prefId}": {
+      "schema": { "$ref": "#/entities/VoicePreferences" },
+      "description": "Per-user saved voice and studio mastering configuration."
+    }
+  }
+}
